@@ -1,8 +1,10 @@
 """Regression tests for the proxy and Gunicorn settings shipped in the package."""
 
+import os
 import runpy
 import socket
 import subprocess
+import sys
 import time
 from http.client import HTTPResponse
 from pathlib import Path
@@ -13,6 +15,60 @@ from gunicorn.http.message import Request
 from gunicorn.http.unreader import IterUnreader
 
 CONF = Path(__file__).resolve().parents[1] / "conf"
+
+
+def test_restore_with_reused_pid(tmp_path):
+    """The PID from a backup may belong to a different process after restore."""
+    pid_file = tmp_path / "gunicorn.pid"
+    reused_pid = str(os.getpid())
+    pid_file.write_text(reused_pid + "\n", encoding="ascii")
+    config = (CONF / "gunicorn.conf.py").read_text(encoding="utf-8")
+    config = config.replace("__INSTALL_DIR__", str(tmp_path)).replace("__PORT__", "8000")
+    (tmp_path / "gunicorn.conf.py").write_text(config, encoding="utf-8")
+    (tmp_path / "wsgi.py").write_text(
+        "def application(environ, start_response):\n"
+        "    start_response('200 OK', [('Content-Type', 'text/plain')])\n"
+        "    return [b'restored']\n",
+        encoding="utf-8",
+    )
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "gunicorn",
+            "--config",
+            "gunicorn.conf.py",
+            "--bind",
+            "unix:app.sock",
+            "--workers",
+            "1",
+            "--access-logfile",
+            "-",
+            "--error-logfile",
+            "-",
+            "wsgi:application",
+        ],
+        cwd=tmp_path,
+    )
+    try:
+        for _ in range(250):
+            if (tmp_path / "app.sock").exists() or server.poll() is not None:
+                break
+            time.sleep(0.02)
+
+        assert server.poll() is None
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(4)
+            client.connect(str(tmp_path / "app.sock"))
+            client.sendall(b"GET / HTTP/1.0\r\nHost: domain.tld\r\n\r\n")
+            response = HTTPResponse(client)
+            response.begin()
+            assert response.status == 200
+            assert response.read() == b"restored"
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+    assert pid_file.read_text(encoding="ascii").strip() == reused_pid
 
 
 def test_yunohost_https_request():
