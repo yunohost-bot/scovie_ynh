@@ -7,6 +7,9 @@ import multiprocessing
 
 
 bind = '127.0.0.1:__PORT__'
+# YunoHost sets this header on the loopback proxy. Other scheme headers
+# use different conventions and may conflict with Gunicorn's defaults.
+secure_scheme_headers = {'X-FORWARDED-PROTO': 'https'}
 
 # https://docs.gunicorn.org/en/latest/settings.html#workers
 workers = multiprocessing.cpu_count() * 2 + 1

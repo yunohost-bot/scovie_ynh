@@ -1,0 +1,10 @@
+# The application and patched Pillow come from resources.sources.
+# Keep this set compatible with both Debian 12 and 13.
+Django>=5.2.19,<5.3
+django-solo>=2.4,<3
+django-tools>=0.58.0
+django-yunohost-integration[ynh]>=0.10.4,<0.11
+psycopg2>=2.9.9
+django-redis
+django-axes
+async-timeout

@@ -7,7 +7,7 @@ name = "Scovie"
 description.en = "Digital signage system for high schools"
 description.fr = "Système d'affichage dynamique pour les lycées"
 
-version = "0.0.6~ynh4"
+version = "0.0.6~ynh5"
 
 maintainers = ["André Théo LAURET"]
 
@@ -16,16 +16,16 @@ license = "GPL-3.0"
 code = "https://github.com/eldertek/scovie"
 
 [integration]
-yunohost = ">=12.1.17"
+yunohost = ">=12.1.38"
 helpers_version = "2.1"
 architectures = "all"
 multi_instance = true
 
 ldap = false
-sso = false
+sso = true
 
-disk = "150M"
-ram.build = "500M"
+disk = "1G"
+ram.build = "1G"
 ram.runtime = "300M"
 
 [install]
@@ -46,6 +46,14 @@ ram.runtime = "300M"
     type = "user"
 
 [resources]
+    [resources.sources.main]
+    url = "https://files.pythonhosted.org/packages/2e/0e/55510b014be3cca4b0d756674e5b21bb0f7fd7ef8d9ad0f5daf150f0c2c8/scovie-0.0.5.tar.gz"
+    sha256 = "11b6b1b9e0760e21c082a6d33024a37db466c197e9719945249faa286473a0f0"
+
+    [resources.sources.pillow]
+    url = "https://files.pythonhosted.org/packages/ce/a4/9cc30690a394a8305e8be4c9036aa16d0dfddadd09079860b582f562496d/pillow-13.0.0.tar.gz"
+    sha256 = "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
+
     [resources.system_user]
 
     [resources.install_dir]
@@ -65,6 +73,14 @@ ram.runtime = "300M"
         "python3-venv",
         "git",
         "libpq-dev",
+        "patch",
+        "zlib1g-dev",
+        "libjpeg-dev",
+        "libwebp-dev",
+        "libtiff-dev",
+        "libopenjp2-7-dev",
+        "libfreetype-dev",
+        "liblcms2-dev",
         "postgresql",
         "postgresql-contrib",
         "redis-server",

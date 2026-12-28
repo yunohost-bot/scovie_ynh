@@ -58,9 +58,6 @@ ynh_config_add --template="wsgi.py" --destination="$install_dir/wsgi.py"
 ynh_script_progression "migrate/collectstatic/createadmin..."
 
 pushd "$install_dir"
-    # Just for debugging:
-    ynh_exec_as_app "$venvpython" ./manage.py diffsettings
-
     ynh_exec_as_app "$venvpython" ./manage.py migrate --no-input
     ynh_exec_as_app "$venvpython" ./manage.py collectstatic --no-input
 

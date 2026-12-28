@@ -65,7 +65,7 @@ INSTALLED_APPS += [
 
 MIDDLEWARE.insert(
     MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1,
-    # login a user via HTTP_REMOTE_USER header from SSOwat:
+    # login a user via HTTP_YNH_USER header from SSOwat:
     'django_yunohost_integration.sso_auth.auth_middleware.SSOwatRemoteUserMiddleware',
 )
 # AxesMiddleware should be the last middleware:
@@ -75,7 +75,7 @@ MIDDLEWARE.append('axes.middleware.AxesMiddleware')
 AUTHENTICATION_BACKENDS = (
     'axes.backends.AxesBackend',  # AxesBackend should be the first backend!
     #
-    # Authenticate via SSO and nginx 'HTTP_REMOTE_USER' header:
+    # Authenticate via SSO and nginx 'HTTP_YNH_USER' header:
     'django_yunohost_integration.sso_auth.auth_backend.SSOwatUserBackend',
     #
     # Fallback to normal Django model backend:

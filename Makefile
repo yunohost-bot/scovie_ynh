@@ -22,11 +22,14 @@ install-poetry:  ## install or update poetry
 install: check-poetry  ## install project via poetry
 	poetry install
 
-update: check-poetry  ## update the sources and installation and generate "conf/requirements.txt"
+update: check-poetry  ## Update the local development dependencies and runtime lock
 	poetry self update
 	poetry update -v
 	poetry install
-	poetry export -f requirements.txt --output conf/requirements.txt
+	$(MAKE) runtime-lock
+
+runtime-lock:  ## Refresh the YunoHost runtime lock independently of the upstream PyPI metadata
+	uv pip compile conf/requirements.in --python-version 3.11 --upgrade --generate-hashes --no-annotate --no-header -o conf/requirements.txt
 
 lint: ## Run code formatters and linter
 	poetry run isort --check-only .
