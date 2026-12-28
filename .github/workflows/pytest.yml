@@ -2,55 +2,54 @@ name: pytest
 
 on:
   push:
-    branches:
-      - master
+    branches: [master, testing]
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: '0 8 * * *'
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
-      max-parallel: 2
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.9"]
+        python-version: ['3.11', '3.13']
     steps:
-    - uses: actions/checkout@v2
-      with:
-        fetch-depth: 0
-    - name: 'fetch master'
-      run: |
-        git fetch origin master
-    - name: 'Set up Python ${{ matrix.python-version }}'
-      uses: actions/setup-python@v2
-      with:
-        python-version: '${{ matrix.python-version }}'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-    - uses: actions/cache@v2
-      with:
-        path: ~/.cache/
-        key: dot-cache-files
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: conf/requirements.txt
 
-    - name: 'Install package'
-      run: |
-        pip3 install poetry
-        make install
+      - name: Install test dependencies and the YunoHost runtime lock
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpq-dev nginx
+          python -m pip install --no-deps --require-hashes -r conf/requirements.txt
+          python -m pip install pytest pytest-cov pytest-django pytest-darker requests beautifulsoup4 black flake8 isort
+          python -m pip check
 
-    - name: 'List installed packages'
-      run: |
-        poetry run pip freeze
+      - name: Test the packaged proxy configuration
+        run: |
+          python -m flake8 tests
+          python -m pytest
 
-    - name: 'Run tests with Python v${{ matrix.python-version }}'
-      run: |
-        make pytest
+      - name: Audit the locked runtime dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/python" -m pip install pip-audit
+          "$RUNNER_TEMP/audit/bin/pip-audit" --strict --disable-pip --require-hashes -r conf/requirements.txt
 
-    - name: 'Run Safety check'
-      run: |
-        make safety
-
-    - name: 'Upload coverage report'
-      uses: codecov/codecov-action@v2
-      with:
-        fail_ci_if_error: false
-        verbose: true
+      - name: Upload coverage report
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
+        with:
+          fail_ci_if_error: false

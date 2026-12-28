@@ -44,16 +44,15 @@ build-backend = "poetry.core.masonry.api"
 src = ['.']
 revision = "origin/master..."
 line_length = 100
-verbose = true
-skip_string_normalization = true
 diff = false
 check = false
 stdout = false
 isort = true
-lint = [
-    "flake8",
-]
-log_level = "INFO"
+
+
+[tool.black]
+line-length = 100
+skip-string-normalization = true
 
 
 [tool.isort]
@@ -63,7 +62,6 @@ profile='black'
 skip_glob=["*/htmlcov/*","*/migrations/*","*/local_test/*"]
 known_first_party=['django_yunohost_integration']
 line_length=100
-lines_after_imports=2
 
 
 [tool.pytest.ini_options]

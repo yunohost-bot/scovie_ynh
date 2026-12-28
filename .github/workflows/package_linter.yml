@@ -2,22 +2,39 @@ name: YunoHost apps package linter
 
 on:
   push:
-    branches:
-      - main
+    branches: [master, testing]
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: '0 8 * * *'
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: scovie_ynh
+          persist-credentials: false
 
-      - name: 'Clone YunoHost apps package linter'
-        run: |
-          git clone --depth=1 https://github.com/YunoHost/package_linter ~/package_linter
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: YunoHost/package_linter
+          ref: 8d711afdad74f9af0b6a8ae55192475dcf596557
+          path: package_linter
+          persist-credentials: false
 
-      - name: 'Run linter'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Check packaging and Bash syntax
         run: |
-          ~/package_linter/package_linter.py .
+          python -m pip install -r package_linter/requirements.txt
+          python package_linter/package_linter.py scovie_ynh
+          for script in scovie_ynh/scripts/*; do
+            bash -n "$script"
+          done
