@@ -4,16 +4,44 @@ test_format = 1.0
 
 [default]
 
-    # ------------
-    # Tests to run
-    # ------------
+# Give the old installer its own snapshot. All regular tests use stock Python.
+[legacy]
+only = ["upgrade.4a49fc965405b07199e51d09aaf801f8abb0091f"]
+test_upgrade_from.4a49fc965405b07199e51d09aaf801f8abb0091f.name = "Upgrade from 0.0.6~ynh3"
 
-    # -------------------------------
-    # Default args to use for install
-    # -------------------------------
+# ynh3 requires Pillow 9.5, which cannot build on Python 3.13. Extract the
+# signed Bookworm packages privately, without installing them on Trixie.
+preinstall = '''
+if /usr/bin/python3 -c 'import sys; sys.exit(sys.version_info < (3, 13))'; then
+    root=/opt/scovie-legacy-ci
+    mkdir -m 755 "$root"
+    cd "$root"
+    mkdir lists
+    install -d -o _apt -m 755 packages
+    echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian bookworm main' > bookworm.list
+    apt=(apt-get -o Dir::Etc::sourcelist="$root/bookworm.list" -o Dir::Etc::sourceparts=- -o Dir::State::lists="$root/lists" -o Acquire::Languages=none)
+    "${apt[@]}" update
+    cd packages
+    "${apt[@]}" download python3.11-minimal libpython3.11-minimal libpython3.11-stdlib python3.11-venv libpython3.11-dev
+    for deb in *.deb; do dpkg-deb -x "$deb" "$root"; done
+    # psycopg2 needs the architecture-specific header outside the system include path.
+    cp "$root"/usr/include/*-linux-*/python3.11/pyconfig.h "$root/usr/include/python3.11/"
+    ln -s python3.11 "$root/usr/bin/python3"
 
-    # -------------------------------
-    # Commits to test upgrade from
-    # -------------------------------
+    # ynh3 invokes "sudo -u scovie python3 -m venv". Scope the lookup to
+    # that run-as user in this disposable container. No new privileges.
+    test ! -e /etc/sudoers.d/scovie-legacy-ci
+    echo "Defaults>scovie secure_path=\"$root/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"" > "$root/runas"
+    visudo -cf "$root/runas"
+    install -m 0440 "$root/runas" /etc/sudoers.d/scovie-legacy-ci
+fi
+'''
 
-    test_upgrade_from.4a49fc965405b07199e51d09aaf801f8abb0091f.name = "Upgrade from 0.0.6~ynh3"
+# Return to the distribution interpreter before running the actual upgrade.
+preupgrade = '''
+if [ -f /opt/scovie-legacy-ci/runas ]; then
+    unlink /etc/sudoers.d/scovie-legacy-ci
+    test "$(sudo -u scovie which python3)" = /usr/bin/python3
+    /var/www/scovie/venv/bin/python3 -c 'import sys; assert sys.version_info[:2] == (3, 11)'
+fi
+'''
